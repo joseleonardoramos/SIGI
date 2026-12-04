@@ -144,7 +144,9 @@ label.casilla { display: flex; align-items: center; gap: 6px; }
 
 /* Armazón: menú lateral oscuro y contenido. */
 .app { display: flex; min-height: 100vh; background: var(--suelo); }
-.lateral { flex: 0 0 248px; background: var(--nav); color: var(--nav-texto); padding: 24px 16px; display: flex; flex-direction: column; gap: 2px; }
+/* Fijo a la izquierda con su propio scroll: el menú abierto puede ser más alto que la ventana. */
+.lateral { flex: 0 0 248px; background: var(--nav); color: var(--nav-texto); padding: 24px 16px; display: flex; flex-direction: column; gap: 2px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; overscroll-behavior: contain; }
 .marca { display: flex; align-items: center; gap: 10px; padding: 0 8px 16px; }
 .sello { width: 36px; height: 36px; border-radius: 8px; background: var(--logo); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 .marca strong { display: block; font-size: 17px; letter-spacing: 0.04em; }
@@ -210,7 +212,7 @@ main h3 { margin-top: 20px; }
 
 @media (max-width: 860px) {
   .app { flex-direction: column; }
-  .lateral { flex: none; padding: 16px; }
+  .lateral { flex: none; padding: 16px; position: static; height: auto; overflow: visible; }
   .contenido { padding: 20px 16px 40px; }
   .fila .ancho { grid-column: auto; }
 }
