@@ -57,6 +57,7 @@ export const MODULOS: Record<string, Modulo> = {
       { k: 'numero', label: 'Número', obligatorio: true },
       { k: 'sim', label: 'Tarjeta SIM', oculto: true },
       { k: 'usuario', label: 'Nombre' },
+      { k: 'persona_id', label: 'Empleado', tipo: 'ref', ref: { tabla: 'personas', etiqueta: (f) => s(f.nombre) }, oculto: true },
       { k: 'area_id', label: 'Área', tipo: 'ref', ref: area, obligatorio: true },
       { k: 'departamento_id', label: 'Departamento', tipo: 'ref', ref: departamentoDelArea, obligatorio: true },
       { k: 'cuenta_proveedor_id', label: 'Cuenta proveedor', tipo: 'ref', ref: cuentaProveedor },
@@ -72,14 +73,17 @@ export const MODULOS: Record<string, Modulo> = {
     id: 'software', titulo: 'Software y suscripciones', tabla: 'productos_software', orden: { k: 'nombre' },
     campos: [
       { k: 'nombre', label: 'Producto', obligatorio: true },
+      { k: 'suite', label: 'Suite (p. ej. Microsoft 365)' },
       { k: 'tipo', label: 'Tipo', tipo: 'opciones', opciones: ['SaaS', 'PaaS', 'IaaS', 'Licencia', 'Certificado'], obligatorio: true },
+      // Por persona: «Asignadas» se cuenta sola con las licencias asignadas en Empleados (lo escrito aquí no se usa).
+      { k: 'por_usuario', label: 'Se asigna por persona', tipo: 'si_no', defecto: true },
       { k: 'proveedor_id', label: 'Proveedor', tipo: 'ref', ref: proveedor },
       { k: 'cuenta_proveedor_id', label: 'Cuenta proveedor', tipo: 'ref', ref: cuentaProveedor, oculto: true },
       { k: 'unidad', label: 'Unidad de cobro', tipo: 'opciones', opciones: ['Usuario', 'Equipo', 'Certificado', 'Dominio', 'Consumo'], defecto: 'Usuario', obligatorio: true },
       { k: 'contratadas', label: 'Contratadas', tipo: 'numero', obligatorio: true },
       { k: 'asignadas', label: 'Asignadas', tipo: 'numero', defecto: '0', obligatorio: true },
       // Mensual aunque se facture al año: el costo anual es contratadas × precio × 12 (diseño).
-      { k: 'precio_unitario', label: 'Precio unitario mensual', tipo: 'numero', obligatorio: true },
+      { k: 'precio_unitario', label: 'Precio unitario mensual', tipo: 'numero' }, // vacío = «Falta precio» (llega así de Microsoft 365)
       { k: 'moneda', label: 'Moneda', tipo: 'opciones', opciones: MONEDAS, defecto: 'US$', obligatorio: true },
       { k: 'periodicidad', label: 'Periodicidad', tipo: 'opciones', opciones: ['Mensual', 'Anual', 'Por consumo'], obligatorio: true },
       { k: 'inicio', label: 'Inicio', tipo: 'fecha', obligatorio: true },
@@ -179,6 +183,7 @@ export const MODULOS: Record<string, Modulo> = {
       { k: 'nombre', label: 'Nombre', obligatorio: true },
       { k: 'cargo', label: 'Cargo' },
       { k: 'area_id', label: 'Área', tipo: 'ref', ref: area },
+      { k: 'departamento_id', label: 'Departamento', tipo: 'ref', ref: departamentoDelArea },
     ],
   },
   ausencias: {

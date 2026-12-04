@@ -10,7 +10,8 @@ import { Barra, Cabecera, Indicadores, Mensajes, RIESGO, botonAcento, botonBorde
 // El precio unitario es mensual: costo anual = contratadas × precio × 12, convertido a RD$.
 
 export type Producto = Fila & {
-  empresa_id: string; nombre: string; tipo: string; unidad: string; contratadas: number; asignadas: number; precio_unitario: number
+  empresa_id: string; nombre: string; tipo: string; unidad: string; contratadas: number; asignadas: number; precio_unitario: number | null
+  suite: string | null; sku: string | null
   moneda: string; periodicidad: string; inicio: string; vence: string | null; renovacion: string; preaviso_dias: number; cuenta_contable: string | null
   proveedores: { nombre: string } | null; cuentas_proveedor: { numero: string } | null
 }
@@ -145,7 +146,7 @@ export default function Software({ empresas, empresa, setEmpresa, puedeEscribir,
   const termino = f.q.trim().toLowerCase()
   const lista = productos.filter((p) => (verBajas || p.activo) && pasa(f.tipo, p.tipo) && pasa(f.proveedor, proveedor(p)) &&
     (!f.sit.length || situaciones(p).some((x) => f.sit.includes(x as string))) &&
-    (!termino || [p.nombre, proveedor(p), p.cuentas_proveedor?.numero, p.tipo, p.cuenta_contable].join(' ').toLowerCase().includes(termino)))
+    (!termino || [p.nombre, p.suite, proveedor(p), p.cuentas_proveedor?.numero, p.tipo, p.cuenta_contable].join(' ').toLowerCase().includes(termino)))
     .sort((a, b) => anualRD(b) - anualRD(a))
 
   function exportar() {
@@ -238,14 +239,14 @@ export default function Software({ empresas, empresa, setEmpresa, puedeEscribir,
                   <button aria-expanded={abierto} onClick={() => { const n = new Set(abiertos); if (abierto) n.delete(p.id); else n.add(p.id); setAbiertos(n) }}
                     style={{ display: 'grid', gridTemplateColumns: columnas, gap: 8, alignItems: 'center', padding: 12, minHeight: 52, border: 'none', borderRadius: 0, background: abierto ? 'var(--suave)' : '#FFFFFF', color: 'var(--tinta)', fontSize: 14, fontWeight: 400, textAlign: 'left', width: '100%' }}>
                     <span className="mono" aria-hidden="true" style={{ color: 'var(--tenue)' }}>{abierto ? '▾' : '▸'}</span>
-                    <span style={{ display: 'flex', flexDirection: 'column' }}><b>{p.nombre}</b><span style={{ fontSize: 12, color: 'var(--tenue)' }}>{nombreEmpresa(p.empresa_id)}{!p.activo && ` · Baja: ${p.baja_motivo ?? ''}`}</span></span>
+                    <span style={{ display: 'flex', flexDirection: 'column' }}><b>{p.nombre}</b><span style={{ fontSize: 12, color: 'var(--tenue)' }}>{[nombreEmpresa(p.empresa_id), p.suite, p.sku && 'desde Microsoft 365'].filter(Boolean).join(' · ')}{!p.activo && ` · Baja: ${p.baja_motivo ?? ''}`}</span></span>
                     <span><span style={{ ...pastilla(TONO_TIPO[p.tipo] ?? ['#EEF1F4', '#3A4552']), padding: '3px 8px' }}>{p.tipo}</span></span>
                     <span style={{ display: 'flex', flexDirection: 'column' }}><span>{proveedor(p)}</span><span className="mono" style={{ fontSize: 12, color: 'var(--tenue)' }}>{p.cuentas_proveedor?.numero}</span></span>
                     <span style={{ fontSize: 13 }}>{p.unidad}</span>
                     <span className="mono" style={derecha}>{consumo ? '—' : p.contratadas}</span>
                     <span className="mono" style={derecha}>{consumo ? '—' : p.asignadas}</span>
                     <span className="mono" style={{ ...derecha, color: muchasLibres(p) ? 'var(--riesgo)' : 'var(--tenue)' }}>{consumo ? '—' : libres(p)}</span>
-                    <span className="mono" style={derecha}>{p.moneda} {dinero(Number(p.precio_unitario))}</span>
+                    <span className="mono" style={{ ...derecha, color: p.precio_unitario == null ? 'var(--riesgo)' : undefined }}>{p.precio_unitario == null ? 'Falta precio' : `${p.moneda} ${dinero(Number(p.precio_unitario))}`}</span>
                     <span className="mono" style={{ ...derecha, fontWeight: 600 }}>{entero(anualRD(p))}</span>
                     <span style={{ display: 'flex', flexDirection: 'column' }}>
                       <span className="mono">{p.vence ? fechaCorta(p.vence) : p.periodicidad}</span>

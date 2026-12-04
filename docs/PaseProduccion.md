@@ -395,7 +395,7 @@ sudo ss -tlnp | grep -E ':(8000|5432|6543)\b'
 
 **Orden obligatorio**: las migraciones se aplican **después** de que Supabase esté sano. Usan esquemas que crean los servicios al arrancar (`auth.users` lo crea GoTrue, `storage.buckets` lo crea Storage). Aplicarlas antes falla.
 
-Son 18 archivos en `app/supabase/migrations/`, de `20261104000100_esquema.sql` a `20261111000100_iniciativas_ahorro.sql`. Crean tablas, RLS, triggers de control y bitácora, el bucket `evidencias` con sus políticas, la zona horaria, las vistas del panel, el importador CSV, feriados e iniciativas de ahorro.
+Son 20 archivos en `app/supabase/migrations/`, de `20261104000100_esquema.sql` a `20261124000100_empleados_licencias.sql`. Crean tablas, RLS, triggers de control y bitácora, el bucket `evidencias` con sus políticas, la zona horaria, las vistas del panel, el importador CSV, feriados, iniciativas de ahorro y empleados con licencias.
 
 ```bash
 cd /opt/sigi/app
@@ -455,6 +455,48 @@ cd /opt/sigi/supabase && sh run.sh restart functions
 - La plantilla ya le pasa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que es lo que la función usa.
 - La primera llamada descarga `npm:@supabase/supabase-js@2` (necesita salida a `registry.npmjs.org`) y la guarda en el volumen `deno-cache`.
 - La función queda en `https://sigi.elcatador.local/functions/v1/usuarios`. Se prueba en 15.3.
+
+### 11.1 Sincronización con Microsoft 365 (función `sincronizar`, opcional)
+
+Lee de Microsoft 365, **solo para leer**, los empleados que vienen del AD de cada empresa (Entra Connect) y sus licencias. Corre cada hora y con «Sincronizar ahora» en **Personal → Empleados y licencias**. Cada empresa enciende por separado «Empleados» y «Licencias» en **Administración → Empresas**; con las dos apagadas todo sigue siendo manual. Nada se borra: las bajas son lógicas y cada cambio queda en la bitácora.
+
+1. **Registrar una aplicación en Entra ID, en el tenant de cada empresa.**
+   - En App registrations → New registration, con el nombre `SIGI lectura`.
+   - En API permissions, agregar de tipo **Application** `User.Read.All` y `Organization.Read.All`, y dar **Grant admin consent**.
+   - En Certificates & secrets, crear un secreto. Anotar el tenant ID, el client ID y el valor del secreto.
+   - Vence en un máximo de 24 meses: anotar la fecha. Cuando vence, SIGI muestra «Sincronización detenida».
+2. **Configurar el servidor.** Agregar al `.env` de Supabase (`/opt/sigi/supabase/.env`, permisos 600) y pasarlas al servicio `functions` en `docker-compose.sigi.yml` (`environment:`):
+   ```bash
+   SIGI_M365='{"<id empresa El Catador>":{"tenant":"…","cliente":"…","secreto":"…","ou":"OU=Empleados,DC=catador,DC=local"},"<id empresa Bona>":{…}}'
+   SIGI_CRON_SECRETO=$(openssl rand -hex 32)
+   ```
+   - El id de cada empresa sale de `select id, nombre from empresas;`.
+   - `ou` es opcional y limita a los usuarios de esa OU, sin distinguir mayúsculas.
+   - Estos valores no van en la base ni en el repositorio.
+3. **Copiar la función.**
+   ```bash
+   mkdir -p /opt/sigi/supabase/volumes/functions/sincronizar
+   cp /opt/sigi/app/supabase/functions/sincronizar/index.ts /opt/sigi/supabase/volumes/functions/sincronizar/index.ts
+   cd /opt/sigi/supabase && sh run.sh restart functions
+   ```
+4. **Salida a internet:** `login.microsoftonline.com` y `graph.microsoft.com` (443), además de `registry.npmjs.org`.
+5. **Programar la corrida de cada hora.** Se hace una vez, en `psql` como `postgres`. Contiene el secreto, por eso no está en una migración.
+   ```sql
+   create extension if not exists pg_net;
+   create extension if not exists pg_cron;
+   select cron.schedule('sigi-sincronizar', '5 * * * *', $$
+     select net.http_post('http://kong:8000/functions/v1/sincronizar', '{}'::jsonb, '{}'::jsonb,
+       jsonb_build_object('Content-Type', 'application/json', 'x-sigi-cron', '<SIGI_CRON_SECRETO>'), 60000) $$);
+   ```
+   Para quitarla: `select cron.unschedule('sigi-sincronizar');`.
+6. **Revisar antes de encender:**
+   - en Empleados y licencias, marcar «Solo mostrar» y pulsar «Sincronizar ahora»;
+   - revisar empleados, departamentos, oficina, jefe y licencias;
+   - si todo está bien, encender las casillas en Empresas.
+
+   La primera corrida enlaza a las personas ya cargadas por correo o, si no tienen correo, por nombre. Las que no pueda decidir salen en «Para revisar».
+
+**Protección:** si una corrida daría de baja a más de 5 personas y a más del 20 % de las activas, no aplica nada y lo avisa. Si la salida es real, use «Sincronizar ahora» con «Permitir bajas masivas».
 
 ---
 
@@ -1132,6 +1174,7 @@ SIGI_DB_CONTAINER=$DB SIGI_STORAGE_CONTAINER=$ST SIGI_STORAGE_DIR=/var/lib/stora
 | `/opt/sigi/supabase/volumes/db/data` | **Base de datos** | Sí (`base.dump`) |
 | `/opt/sigi/supabase/volumes/storage` | **Evidencias** | Sí (`evidencias.tar`) |
 | `/opt/sigi/supabase/volumes/functions/usuarios` | Función de creación de usuarios | No (está en el repositorio) |
+| `/opt/sigi/supabase/volumes/functions/sincronizar` | Sincronización con Microsoft 365 | No (está en el repositorio; los secretos están en `.env`) |
 | `/etc/cron.d/sigi-respaldo` | Respaldo programado | Guardar aparte |
 | `/opt/sigi/swarm/` | Pilas de Swarm (fase 2); el archivo resuelto lleva secretos | **Sí, aparte y cifrado** |
 
@@ -1177,6 +1220,8 @@ Confirmar contra el `docker-compose.yml` descargado el día de la instalación: 
 | `20261106000200_areas_departamentos.sql` | Maestro de áreas y departamentos |
 | `20261110000100_feriados.sql` | Catálogo de feriados |
 | `20261111000100_iniciativas_ahorro.sql` | Iniciativas de ahorro |
+| `20261112000100_importacion_cambios.sql` | Importación CSV: solo lo nuevo y los cambios |
+| `20261124000100_empleados_licencias.sql` | Empleados, licencias por persona y sincronización con Microsoft 365 (11.1) |
 
 ### 23.4 Comandos de referencia rápida
 

@@ -8,12 +8,14 @@ type Empresa = {
   inicio_ejercicio_mes: number
   moneda_reporte: string
   tema: string
+  sincroniza_empleados: boolean
+  sincroniza_licencias: boolean
   activo: boolean
   baja_motivo: string | null
 }
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-const VACIA = { codigo: '', nombre: '', inicio_ejercicio_mes: 1, moneda_reporte: 'RD$', tema: 'catador' }
+const VACIA = { codigo: '', nombre: '', inicio_ejercicio_mes: 1, moneda_reporte: 'RD$', tema: 'catador', sincroniza_empleados: false, sincroniza_licencias: false }
 const TEMAS: Record<string, string> = { catador: 'El Catador', bona: 'Bona' }
 
 export default function Empresas() {
@@ -84,6 +86,9 @@ export default function Empresas() {
             {Object.entries(TEMAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
+        {/* Apagadas = manual. Cada una se enciende por separado (híbrido). Requiere configurar Microsoft 365 en el servidor. */}
+        <label className="casilla"><input type="checkbox" checked={form.sincroniza_empleados} onChange={(e) => setForm({ ...form, sincroniza_empleados: e.target.checked })} /> Empleados desde Microsoft 365</label>
+        <label className="casilla"><input type="checkbox" checked={form.sincroniza_licencias} onChange={(e) => setForm({ ...form, sincroniza_licencias: e.target.checked })} /> Licencias desde Microsoft 365</label>
         <button type="submit">{editando ? 'Guardar cambios' : 'Crear empresa'}</button>
         <button type="button" className="secundario" onClick={cerrar}>Cancelar</button>
       </form>}
@@ -91,7 +96,7 @@ export default function Empresas() {
       {msg && !error && <p className="ok" role="status">{msg}</p>}
 
       <table>
-        <thead><tr><th>Código</th><th>Nombre</th><th>Año fiscal inicia</th><th>Moneda</th><th>Colores</th><th>Estado</th><th></th></tr></thead>
+        <thead><tr><th>Código</th><th>Nombre</th><th>Año fiscal inicia</th><th>Moneda</th><th>Colores</th><th>Microsoft 365</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           {lista.map((emp) => (
             <tr key={emp.id} className={emp.activo ? '' : 'inactivo'}>
@@ -100,18 +105,20 @@ export default function Empresas() {
               <td>{MESES[emp.inicio_ejercicio_mes - 1]}</td>
               <td>{emp.moneda_reporte}</td>
               <td>{TEMAS[emp.tema] ?? emp.tema}</td>
+              <td>{[emp.sincroniza_empleados && 'Empleados', emp.sincroniza_licencias && 'Licencias'].filter(Boolean).join(' y ') || 'Manual'}</td>
               <td>{emp.activo ? 'Activa' : `Baja: ${emp.baja_motivo ?? ''}`}</td>
               <td className="acciones">
                 <button className="secundario" onClick={() => {
                   setEditando(emp.id)
                   setAbierto(true)
-                  setForm({ codigo: emp.codigo, nombre: emp.nombre, inicio_ejercicio_mes: emp.inicio_ejercicio_mes, moneda_reporte: emp.moneda_reporte, tema: emp.tema })
+                  setForm({ codigo: emp.codigo, nombre: emp.nombre, inicio_ejercicio_mes: emp.inicio_ejercicio_mes, moneda_reporte: emp.moneda_reporte, tema: emp.tema,
+                    sincroniza_empleados: emp.sincroniza_empleados, sincroniza_licencias: emp.sincroniza_licencias })
                 }}>Editar</button>
                 <button className="secundario" onClick={() => cambiarEstado(emp)}>{emp.activo ? 'Dar de baja' : 'Reactivar'}</button>
               </td>
             </tr>
           ))}
-          {lista.length === 0 && <tr><td colSpan={7}>Todavía no hay empresas.</td></tr>}
+          {lista.length === 0 && <tr><td colSpan={8}>Todavía no hay empresas.</td></tr>}
         </tbody>
       </table>
     </section>

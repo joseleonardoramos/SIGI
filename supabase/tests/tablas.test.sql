@@ -28,10 +28,10 @@ select is(
    where not exists (select 1 from pg_trigger g where g.tgrelid = t.oid and g.tgname in ('sin_borrado', 'solo_agregar'))),
   '', 'Toda tabla bloquea el borrado con un trigger (también para el servidor)');
 
--- Los historiales (bitácora, marcas, importaciones) son de solo agregar y no se registran a sí mismos.
+-- Los historiales (bitácora, marcas, importaciones, sincronizaciones) son de solo agregar y no se registran a sí mismos.
 select is(
   (select coalesce(string_agg(relname, ', ' order by relname), '') from t_tablas t
-   where t.relname not in ('bitacora', 'marcas_direccion', 'importaciones')
+   where t.relname not in ('bitacora', 'marcas_direccion', 'importaciones', 'sincronizaciones')
      and not exists (select 1 from pg_trigger g where g.tgrelid = t.oid and g.tgname = 'z_bitacora')),
   '', 'Toda tabla de datos deja sus altas y ediciones en la bitácora');
 

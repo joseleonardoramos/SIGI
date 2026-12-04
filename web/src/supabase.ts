@@ -59,6 +59,9 @@ export async function mensajeError(error: unknown): Promise<string> {
     proyectos_check: 'La fecha de fin no puede ser anterior al inicio.',
     feriados_fecha_unica: 'Ya hay un feriado registrado en esa fecha.',
     iniciativas_ahorro_ahorra: 'El costo nuevo no puede ser mayor que la línea base: no sería un ahorro.',
+    productos_software_check: 'No quedan licencias libres de ese producto: aumente las contratadas en Software.',
+    asignaciones_licencia_activa: 'Esa persona ya tiene esa licencia.',
+    personas_departamento_con_area: 'Elija el área del departamento.',
   }
   const regla = Object.keys(porRegla).find((r) => message?.includes(`"${r}"`))
   if (regla) return porRegla[regla]

@@ -14,6 +14,7 @@ import Telecom from './Telecom'
 import Flotas from './Flotas'
 import Software from './Software'
 import Personal from './Personal'
+import Empleados from './Empleados'
 import ProveedoresCuentas from './ProveedoresCuentas'
 import Presupuestos from './Presupuestos'
 import Ahorros from './Ahorros'
@@ -55,6 +56,7 @@ const MENU: { seccion: string; icono: string; entradas: Entrada[] }[] = [
   ] },
   { seccion: 'Personal', icono: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8', entradas: [
     { id: 'personas', titulo: 'Personal y ausencias', ver: (p) => p.personal },
+    { id: 'empleados', titulo: 'Empleados y licencias', ver: (p) => p.personal },
   ] },
   { seccion: 'Catálogos', icono: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5', entradas: [
     { id: 'proveedores', titulo: 'Proveedores y cuentas', ver: todos },
@@ -128,7 +130,7 @@ export default function App() {
   const permisos: Permisos = { esAdmin, escribe: esAdmin || rol === 'Captura', personal: esAdmin || rol === 'Captura' }
   const actual = empresas.find((e) => e.id === empresa)
   // Pantallas propias (diseño); su formulario sigue saliendo de MODULOS.
-  const propias = ['inicio', 'telecom', 'flotas', 'software', 'personas', 'ausencias', 'gastos', 'proveedores', 'cuentas_proveedor', 'cuentas_contables', 'partidas', 'ahorros']
+  const propias = ['inicio', 'telecom', 'flotas', 'software', 'personas', 'ausencias', 'empleados', 'gastos', 'proveedores', 'cuentas_proveedor', 'cuentas_contables', 'partidas', 'ahorros']
   const modulo = propias.includes(vista) ? undefined : MODULOS[vista]
   const conCabeceraPropia = propias.includes(vista) || !!modulo
   const sinEmpresa = !empresa && !['inicio', 'clave', 'empresas', 'usuarios'].includes(vista)
@@ -201,6 +203,7 @@ export default function App() {
               {vista === 'flotas' && <Flotas empresas={empresas} empresa={empresa} setEmpresa={setEmpresa} puedeEscribir={permisos.escribe} esAdmin={esAdmin} ir={setVista} />}
               {vista === 'software' && <Software empresas={empresas} empresa={empresa} setEmpresa={setEmpresa} puedeEscribir={permisos.escribe} esAdmin={esAdmin} ir={setVista} />}
               {(vista === 'personas' || vista === 'ausencias') && permisos.personal && <Personal empresas={empresas} empresa={empresa} setEmpresa={setEmpresa} esAdmin={esAdmin} ir={setVista} />}
+              {vista === 'empleados' && permisos.personal && <Empleados empresas={empresas} empresa={empresa} setEmpresa={setEmpresa} esAdmin={esAdmin} ir={setVista} />}
               {modulo && <Catalogo key={modulo.id} modulo={modulo} seccion={seccion?.seccion || 'Catálogos'} empresas={empresas} empresa={empresa} setEmpresa={setEmpresa} ir={setVista} puedeEscribir={permisos.escribe} esAdmin={esAdmin} />}
               {vista === 'comparar' && <Comparar key={empresa} empresa={empresa} moneda={actual?.moneda_reporte ?? 'RD$'} />}
               {vista === 'gastos' && <Gastos empresas={empresas} empresa={empresa} setEmpresa={setEmpresa} puedeEscribir={permisos.escribe} esAdmin={esAdmin} ir={setVista} />}

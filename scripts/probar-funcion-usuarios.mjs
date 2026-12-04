@@ -1,4 +1,4 @@
-// Prueba que solo el Administrador pueda crear usuarios. Ejecutar: npm run test:funciones
+// Prueba que solo el Administrador pueda crear usuarios y sincronizar con Microsoft 365. Ejecutar: npm run test:funciones
 // Requiere Supabase local en marcha y en .env: VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY y los usuarios SIGI_PRUEBA_*.
 // No crea datos: el caso del Administrador usa un correo que ya existe y espera 409.
 import assert from 'node:assert/strict'
@@ -36,3 +36,20 @@ assert.ok([401, 403].includes(await crear(null)), 'Sin sesión debe rechazarse')
 assert.equal(await crear(await token(e.SIGI_PRUEBA_CAPTURA_EMAIL, e.SIGI_PRUEBA_CAPTURA_PASSWORD)), 403, 'Captura no debe crear usuarios')
 assert.equal(await crear(await token(e.SIGI_PRUEBA_ADMIN_EMAIL, e.SIGI_PRUEBA_ADMIN_PASSWORD)), 409, 'El Administrador pasa el control (correo repetido = 409)')
 console.log('Función usuarios: 3 pruebas correctas.')
+
+// Función sincronizar: mismo control. El caso del Administrador pide «Solo mostrar» de una empresa que no existe:
+// pasa el control y no lee Microsoft ni escribe nada.
+async function sincronizar(bearer, extra = {}) {
+  const headers = { apikey, 'Content-Type': 'application/json', ...extra }
+  if (bearer) headers.Authorization = `Bearer ${bearer}`
+  const r = await fetch(`${url}/functions/v1/sincronizar`, {
+    method: 'POST', headers, body: JSON.stringify({ soloMostrar: true, empresa: '00000000-0000-0000-0000-000000000000' }),
+  })
+  return { status: r.status, cuerpo: await r.json().catch(() => null) }
+}
+assert.ok([401, 403].includes((await sincronizar(null)).status), 'Sincronizar sin sesión debe rechazarse')
+assert.ok([401, 403].includes((await sincronizar(null, { 'x-sigi-cron': 'adivinado' })).status), 'Un encabezado de cron falso no basta')
+assert.equal((await sincronizar(await token(e.SIGI_PRUEBA_CAPTURA_EMAIL, e.SIGI_PRUEBA_CAPTURA_PASSWORD))).status, 403, 'Captura no sincroniza')
+const adminSinc = await sincronizar(await token(e.SIGI_PRUEBA_ADMIN_EMAIL, e.SIGI_PRUEBA_ADMIN_PASSWORD))
+assert.deepEqual(adminSinc, { status: 200, cuerpo: {} }, 'El Administrador pasa el control')
+console.log('Función sincronizar: 4 pruebas correctas.')
